@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<eclipse-userlibraries>
+  <library name="mysql-connector-j-26.10.0">
+    <archive path="C:/Users/Darlan/Desktop/SistemaLoja3D/SistemaLoja3D/lib/mysql-connector-j-26.10.0/mysql-connector-j-26.10.0.jar" />
+  </library>
+</eclipse-userlibraries>
+
