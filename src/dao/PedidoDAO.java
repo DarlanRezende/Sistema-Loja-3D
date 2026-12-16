@@ -10,44 +10,59 @@ public class PedidoDAO {
     public void salvarPedidoCompleto(String nomeCliente, String telefoneCliente, Pedido pedido) {
         String sqlBusca = "SELECT id FROM clientes WHERE telefone = ?";
         String sqlCliente = "INSERT INTO clientes (nome, telefone) VALUES (?, ?)";
+        String sqlUltimoId = "SELECT last_insert_rowid()";
         String sqlPedido = "INSERT INTO pedidos (cliente_id, nome_peca, tipo_filamento, peso_gramas, tempo_horas, valor_total, status_producao, tag_financeira) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
 
         try (Connection conn = Conexao.conectar()) {
-            int clienteId = 0;
+            conn.setAutoCommit(false);
 
-            // 1. Verifica se o telefone já está cadastrado no banco
-            PreparedStatement stmtBusca = conn.prepareStatement(sqlBusca);
-            stmtBusca.setString(1, telefoneCliente.trim());
-            ResultSet rsBusca = stmtBusca.executeQuery();
+            try {
+                int clienteId = 0;
 
-            if (rsBusca.next()) {
-                // Já existe: apenas recupera o ID do cliente existente
-                clienteId = rsBusca.getInt("id");
-            } else {
-                // Não existe: insere o novo cliente e pega o ID gerado
-                PreparedStatement stmtCli = conn.prepareStatement(sqlCliente, Statement.RETURN_GENERATED_KEYS);
-                stmtCli.setString(1, nomeCliente.trim());
-                stmtCli.setString(2, telefoneCliente.trim());
-                stmtCli.executeUpdate();
-
-                ResultSet rsCli = stmtCli.getGeneratedKeys();
-                if (rsCli.next()) {
-                    clienteId = rsCli.getInt(1);
+                // 1. Verifica se o telefone já está cadastrado no banco
+                try (PreparedStatement stmtBusca = conn.prepareStatement(sqlBusca)) {
+                    stmtBusca.setString(1, telefoneCliente.trim());
+                    try (ResultSet rsBusca = stmtBusca.executeQuery()) {
+                        if (rsBusca.next()) {
+                            clienteId = rsBusca.getInt("id");
+                        }
+                    }
                 }
+
+                // 2. Se não existe, insere o novo cliente e recupera o ID gerado pelo SQLite
+                if (clienteId == 0) {
+                    try (PreparedStatement stmtCli = conn.prepareStatement(sqlCliente)) {
+                        stmtCli.setString(1, nomeCliente.trim());
+                        stmtCli.setString(2, telefoneCliente.trim());
+                        stmtCli.executeUpdate();
+                    }
+
+                    try (Statement stmtId = conn.createStatement();
+                         ResultSet rsId = stmtId.executeQuery(sqlUltimoId)) {
+                        if (rsId.next()) {
+                            clienteId = rsId.getInt(1);
+                        }
+                    }
+                }
+
+                // 3. Salva o novo pedido vinculado ao ID do cliente
+                try (PreparedStatement stmtPed = conn.prepareStatement(sqlPedido)) {
+                    stmtPed.setInt(1, clienteId);
+                    stmtPed.setString(2, pedido.getNomePeca());
+                    stmtPed.setString(3, pedido.getTipoFilamento());
+                    stmtPed.setDouble(4, pedido.getPesoGramas());
+                    stmtPed.setDouble(5, pedido.getTempoHoras());
+                    stmtPed.setBigDecimal(6, pedido.getValorTotal());
+                    stmtPed.setString(7, pedido.getStatusProducao());
+                    stmtPed.setString(8, pedido.getTagFinanceira());
+                    stmtPed.executeUpdate();
+                }
+
+                conn.commit();
+            } catch (SQLException ex) {
+                conn.rollback();
+                throw ex;
             }
-
-            // 2. Salva o novo pedido vinculado ao ID do cliente
-            PreparedStatement stmtPed = conn.prepareStatement(sqlPedido);
-            stmtPed.setInt(1, clienteId);
-            stmtPed.setString(2, pedido.getNomePeca());
-            stmtPed.setString(3, pedido.getTipoFilamento());
-            stmtPed.setDouble(4, pedido.getPesoGramas());
-            stmtPed.setDouble(5, pedido.getTempoHoras());
-            stmtPed.setBigDecimal(6, pedido.getValorTotal());
-            stmtPed.setString(7, pedido.getStatusProducao());
-            stmtPed.setString(8, pedido.getTagFinanceira());
-            stmtPed.executeUpdate();
-
         } catch (SQLException e) {
             throw new RuntimeException("Erro ao salvar pedido: " + e.getMessage(), e);
         }
@@ -104,53 +119,46 @@ public class PedidoDAO {
             throw new RuntimeException("Erro ao atualizar tag: " + e.getMessage(), e);
         }
     }
-    // 5. Excluir um pedido pelo ID
+
     public void excluir(int idPedido) {
         String sql = "DELETE FROM pedidos WHERE id = ?";
         try (Connection conn = Conexao.conectar();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
-
             stmt.setInt(1, idPedido);
             stmt.executeUpdate();
-
         } catch (SQLException e) {
             throw new RuntimeException("Erro ao excluir pedido: " + e.getMessage(), e);
         }
     }
-    // Busca o nome de um cliente já cadastrado pelo telefone
+
     public String buscarNomeClientePorTelefone(String telefone) {
         String sql = "SELECT nome FROM clientes WHERE telefone = ?";
         try (Connection conn = Conexao.conectar();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
-
             stmt.setString(1, telefone);
-            ResultSet rs = stmt.executeQuery();
-
-            if (rs.next()) {
-                return rs.getString("nome"); // Retorna o nome se achou
+            try (ResultSet rs = stmt.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getString("nome");
+                }
             }
-            return null; // Retorna null se é um cliente novo
-
+            return null;
         } catch (SQLException e) {
             throw new RuntimeException("Erro ao buscar cliente: " + e.getMessage(), e);
         }
     }
-    // Busca clientes disponíveis pelo nome (ou parte do nome)
+
     public List<String> buscarClientesPorNome(String nomeBusca) {
         List<String> resultados = new ArrayList<>();
-        // O LIKE com '%' permite buscar qualquer cliente que contenha o texto digitado
         String sql = "SELECT nome, telefone FROM clientes WHERE nome LIKE ? ORDER BY nome ASC";
 
         try (Connection conn = Conexao.conectar();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
-
             stmt.setString(1, "%" + nomeBusca + "%");
-            ResultSet rs = stmt.executeQuery();
-
-            while (rs.next()) {
-                // Guarda no formato "Nome | Telefone" para exibir na lista
-                String item = rs.getString("nome") + " | " + rs.getString("telefone");
-                resultados.add(item);
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    String item = rs.getString("nome") + " | " + rs.getString("telefone");
+                    resultados.add(item);
+                }
             }
         } catch (SQLException e) {
             throw new RuntimeException("Erro ao buscar clientes por nome: " + e.getMessage(), e);

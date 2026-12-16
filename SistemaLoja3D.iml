@@ -8,5 +8,8 @@
     <orderEntry type="inheritedJdk" />
     <orderEntry type="sourceFolder" forTests="false" />
     <orderEntry type="library" name="mysql-connector-j-26.10.0" level="project" />
+    <orderEntry type="library" name="flatlaf-3.5.4-javadoc" level="project" />
+    <orderEntry type="library" name="flatlaf-3.5.4" level="project" />
+    <orderEntry type="library" name="sqlite-jdbc-3.55.0.0" level="project" />
   </component>
 </module>

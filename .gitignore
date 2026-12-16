@@ -1,33 +1,24 @@
-### IntelliJ IDEA ###
+# Pastas de compilação e instaladores gerados
 out/
-!**/src/main/**/out/
-!**/src/test/**/out/
-.kotlin
+target/
+build/
+*.jar
+*.exe
+*.msi
 
-### Eclipse ###
-.apt_generated
-.classpath
-.factorypath
-.project
-.settings
-.springBeans
-.sts4-cache
-bin/
-!**/src/main/**/bin/
-!**/src/test/**/bin/
+# Arquivos de configuração do IntelliJ
+.idea/
+*.iml
 
-### NetBeans ###
-/nbproject/private/
-/nbbuild/
-/dist/
-/nbdist/
-/.nb-gradle/
+# Bancos de dados locais (evita subir dados reais de clientes)
+*.db
+*.sqlite
+*.sqlite3
 
-### VS Code ###
-.vscode/
-
-### Mac OS ###
-.DS_Store
-
-src/connection.properties
-lib/
+# Arquivos sensíveis (senhas antigas e futuras credenciais do Google Drive/OAuth)
+connection.properties
+.env
+credentials.json
+client_secret*.json
+token.json
+tokens/
