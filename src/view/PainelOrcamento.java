@@ -2,12 +2,14 @@ package view;
 
 import dao.PedidoDAO;
 import model.CalculadoraPreco;
+import model.Cliente;
 import model.Pedido;
 
 import javax.swing.*;
 import java.awt.*;
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Objects;
 
 public class PainelOrcamento extends JPanel {
 
@@ -137,7 +139,7 @@ public class PainelOrcamento extends JPanel {
         JPanel cardRodape = new JPanel(new BorderLayout(15, 0));
         cardRodape.putClientProperty("FlatLaf.style", "arc: 14; background: lighten($Panel.background, 6%)");
         cardRodape.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(UIManager.getColor("Component.borderColor"), 1, true),
+                EstiloUI.criarBordaDinamica(),
                 BorderFactory.createEmptyBorder(14, 18, 14, 18)
         ));
 
@@ -205,6 +207,21 @@ public class PainelOrcamento extends JPanel {
         );
 
         if (opcao == JOptionPane.OK_OPTION) {
+            try {
+                double precoKg = parseDoubleCampo(txtPrecoKg, "Preço Kg do Filamento");
+                double tarifa = parseDoubleCampo(txtTarifaLuz, "Tarifa de Energia");
+                double lucro = parseDoubleCampo(txtLucro, "Margem de Lucro");
+                if (precoKg < 0 || tarifa < 0 || lucro < 0) {
+                    throw new IllegalArgumentException("Os valores das opções avançadas não podem ser negativos.");
+                }
+            } catch (IllegalArgumentException ex) {
+                txtPrecoKg.setText(precoKgAnterior);
+                txtTarifaLuz.setText(tarifaAnterior);
+                txtLucro.setText(lucroAnterior);
+                JOptionPane.showMessageDialog(this, ex.getMessage(), "Valores Inválidos", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+
             if (!txtPeso.getText().trim().isEmpty() && !txtTempo.getText().trim().isEmpty()) {
                 calcular();
             }
@@ -215,43 +232,74 @@ public class PainelOrcamento extends JPanel {
         }
     }
 
-    private void calcular() {
+    private double parseDoubleCampo(JTextField campo, String nomeCampo) {
+        String texto = campo.getText().trim().replace(",", ".");
+        if (texto.isEmpty()) {
+            throw new IllegalArgumentException("Preencha o campo \"" + nomeCampo + "\"!");
+        }
         try {
-            double peso = Double.parseDouble(txtPeso.getText().replace(",", "."));
-            double tempo = Double.parseDouble(txtTempo.getText().replace(",", "."));
-            double precoKg = Double.parseDouble(txtPrecoKg.getText().replace(",", "."));
-            double tarifa = Double.parseDouble(txtTarifaLuz.getText().replace(",", "."));
-            double lucro = Double.parseDouble(txtLucro.getText().replace(",", "."));
+            double valor = Double.parseDouble(texto);
+            if (Double.isNaN(valor) || Double.isInfinite(valor)) {
+                throw new IllegalArgumentException("O campo \"" + nomeCampo + "\" deve conter um número válido.");
+            }
+            return valor;
+        } catch (NumberFormatException ex) {
+            throw new IllegalArgumentException("O campo \"" + nomeCampo + "\" deve conter apenas números válidos.");
+        }
+    }
+
+    private boolean calcular() {
+        try {
+            double peso = parseDoubleCampo(txtPeso, "Peso da Peça (g)");
+            double tempo = parseDoubleCampo(txtTempo, "Tempo (horas)");
+            double precoKg = parseDoubleCampo(txtPrecoKg, "Preço Kg do Filamento");
+            double tarifa = parseDoubleCampo(txtTarifaLuz, "Tarifa de Energia");
+            double lucro = parseDoubleCampo(txtLucro, "Margem de Lucro");
 
             valorCalculadoAtual = CalculadoraPreco.calcularPrecoFinal(peso, tempo, precoKg, tarifa, lucro);
             lblValorFinal.setText("R$ " + valorCalculadoAtual);
 
             BigDecimal custoProducao = CalculadoraPreco.calcularCustoProducao(peso, tempo, precoKg, tarifa);
             lblCustoProducao.setText("(Custo: R$ " + custoProducao + ")");
-        } catch (NumberFormatException ex) {
-            JOptionPane.showMessageDialog(this, "Preencha peso, tempo e valores apenas com números!");
+            return true;
+        } catch (IllegalArgumentException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Dados Inválidos", JOptionPane.WARNING_MESSAGE);
+            return false;
         }
     }
 
     private void salvar() {
-        if (txtCliente.getText().isEmpty() || txtPeca.getText().isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Preencha o nome do cliente e da peça!");
+        String nomeCliente = txtCliente.getText().trim();
+        String telefone = txtTelefone.getText().trim();
+        String nomePeca = txtPeca.getText().trim();
+
+        if (nomeCliente.isEmpty() || telefone.isEmpty() || nomePeca.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Preencha o nome do cliente, o telefone e o nome da peça!");
             return;
         }
-        calcular();
+        if (!calcular()) {
+            return;
+        }
 
         Pedido p = new Pedido();
-        p.setNomePeca(txtPeca.getText());
-        p.setTipoFilamento(cbFilamento.getSelectedItem().toString());
-        p.setPesoGramas(Double.parseDouble(txtPeso.getText().replace(",", ".")));
-        p.setTempoHoras(Double.parseDouble(txtTempo.getText().replace(",", ".")));
+        p.setNomePeca(nomePeca);
+        p.setTipoFilamento(Objects.toString(cbFilamento.getSelectedItem(), "PLA"));
+        p.setPesoGramas(parseDoubleCampo(txtPeso, "Peso da Peça (g)"));
+        p.setTempoHoras(parseDoubleCampo(txtTempo, "Tempo (horas)"));
         p.setValorTotal(valorCalculadoAtual);
 
-        dao.salvarPedidoCompleto(txtCliente.getText(), txtTelefone.getText(), p);
+        try {
+            dao.salvarPedidoCompleto(nomeCliente, telefone, p);
+        } catch (RuntimeException ex) {
+            JOptionPane.showMessageDialog(this, "Erro ao salvar encomenda: " + ex.getMessage(), "Erro", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+
         JOptionPane.showMessageDialog(this, "Encomenda salva com sucesso!");
 
         txtCliente.setText(""); txtTelefone.setText(""); txtPeca.setText("");
         txtPeso.setText(""); txtTempo.setText("");
+        valorCalculadoAtual = BigDecimal.ZERO;
         lblValorFinal.setText("R$ 0.00");
         lblCustoProducao.setText("(Custo: R$ 0.00)");
 
@@ -262,19 +310,25 @@ public class PainelOrcamento extends JPanel {
 
     private void buscarClientePorNome() {
         String nomeDigitado = txtCliente.getText().trim();
-        List<String> encontrados = dao.buscarClientesPorNome(nomeDigitado);
+        List<Cliente> encontrados;
+        try {
+            encontrados = dao.buscarClientesDetalhadoPorNome(nomeDigitado);
+        } catch (RuntimeException ex) {
+            JOptionPane.showMessageDialog(this, "Erro ao buscar clientes: " + ex.getMessage(), "Erro", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
 
         if (encontrados.isEmpty()) {
             JOptionPane.showMessageDialog(this, "Nenhum cliente encontrado com esse nome.");
             return;
         }
 
-        String escolhido;
+        Cliente escolhido;
         if (encontrados.size() == 1) {
             escolhido = encontrados.get(0);
         } else {
-            Object[] opcoes = encontrados.toArray();
-            escolhido = (String) JOptionPane.showInputDialog(
+            OpcaoCliente[] opcoes = encontrados.stream().map(OpcaoCliente::new).toArray(OpcaoCliente[]::new);
+            OpcaoCliente selecionado = (OpcaoCliente) JOptionPane.showInputDialog(
                     this,
                     "Selecione o cliente encontrado:",
                     "Clientes Disponíveis",
@@ -283,12 +337,27 @@ public class PainelOrcamento extends JPanel {
                     opcoes,
                     opcoes[0]
             );
+            escolhido = selecionado != null ? selecionado.cliente : null;
         }
 
         if (escolhido != null) {
-            String[] partes = escolhido.split(" \\| ");
-            txtCliente.setText(partes[0]);
-            txtTelefone.setText(partes[1]);
+            txtCliente.setText(Objects.toString(escolhido.getNome(), ""));
+            txtTelefone.setText(Objects.toString(escolhido.getTelefone(), ""));
+        }
+    }
+
+    private static class OpcaoCliente {
+        private final Cliente cliente;
+
+        private OpcaoCliente(Cliente cliente) {
+            this.cliente = cliente;
+        }
+
+        @Override
+        public String toString() {
+            String nome = Objects.toString(cliente.getNome(), "");
+            String telefone = Objects.toString(cliente.getTelefone(), "").trim();
+            return telefone.isEmpty() ? nome + " (sem telefone)" : nome + " | " + telefone;
         }
     }
 }

@@ -1,8 +1,11 @@
 package util;
 
 import javax.swing.*;
-        import java.awt.*;
-        import java.io.File;
+import java.awt.*;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
+import java.io.File;
+import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -11,6 +14,7 @@ import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.time.Duration;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -19,15 +23,25 @@ public class Atualizador {
     // Versão
     public static final String VERSAO_ATUAL = carregarVersao();
 
+    private static final HttpClient HTTP_CLIENT = HttpClient.newBuilder()
+            .followRedirects(HttpClient.Redirect.ALWAYS)
+            .connectTimeout(Duration.ofSeconds(10))
+            .build();
+
     private static String carregarVersao() {
         try (InputStream is = Atualizador.class.getResourceAsStream("/versao.properties")) {
             if (is != null) {
                 java.util.Properties props = new java.util.Properties();
                 props.load(is);
-                return props.getProperty("versao", "1.0.0").trim();
+                String versao = props.getProperty("versao", "1.0.0").trim();
+                if (!versao.isEmpty()) {
+                    return versao;
+                }
+            } else {
+                System.err.println("Aviso: arquivo versao.properties não encontrado; usando versão padrão 1.0.0.");
             }
         } catch (Exception e) {
-            e.printStackTrace();
+            System.err.println("Erro ao ler versao.properties: " + e.getMessage());
         }
         return "1.0.0";
     }
@@ -43,17 +57,14 @@ public class Atualizador {
             @Override
             protected String[] doInBackground() {
                 try {
-                    HttpClient client = HttpClient.newBuilder()
-                            .followRedirects(HttpClient.Redirect.ALWAYS)
-                            .build();
-
                     HttpRequest request = HttpRequest.newBuilder()
                             .uri(URI.create(GITHUB_API_LATEST))
+                            .timeout(Duration.ofSeconds(15))
                             .header("Accept", "application/vnd.github+json")
                             .GET()
                             .build();
 
-                    HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+                    HttpResponse<String> response = HTTP_CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
                     if (response.statusCode() != 200) return null;
 
                     String json = response.body();
@@ -61,13 +72,14 @@ public class Atualizador {
                     String urlExe = extrairCampoJson(json, "\"browser_download_url\"\\s*:\\s*\"([^\"]+\\.exe)\"");
 
                     if (tagVersao != null && urlExe != null) {
-                        String versaoRemota = tagVersao.replaceAll("[^0-9.]", "");
-                        if (ehVersaoMaisNova(versaoRemota, VERSAO_ATUAL)) {
+                        String versaoRemota = extrairVersaoNumerica(tagVersao);
+                        if (!versaoRemota.isEmpty() && ehVersaoMaisNova(versaoRemota, VERSAO_ATUAL)) {
                             return new String[]{versaoRemota, urlExe};
                         }
                     }
-                } catch (Exception ignored) {
-                    // Sem internet ou repositório ainda sem releases: segue normalmente
+                } catch (Exception ex) {
+                    // Sem internet, timeout ou repositório sem releases: segue normalmente
+                    System.err.println("Verificação de atualização indisponível: " + ex.getMessage());
                 }
                 return null;
             }
@@ -94,18 +106,25 @@ public class Atualizador {
                             baixarEInstalar(janelaPai, urlDownload, novaVersao);
                         }
                     }
-                } catch (Exception ignored) {
+                } catch (Exception ex) {
+                    System.err.println("Erro ao processar verificação de atualização: " + ex.getMessage());
                 }
             }
         }.execute();
     }
 
     private static void baixarEInstalar(Component janelaPai, String urlDownload, String novaVersao) {
+        Window janelaDona = janelaPai instanceof Window w
+                ? w
+                : (janelaPai != null ? SwingUtilities.getWindowAncestor(janelaPai) : null);
+
         JDialog dialogoProgresso = new JDialog(
-                SwingUtilities.getWindowAncestor(janelaPai),
+                janelaDona,
                 "Baixando Atualização...",
                 Dialog.ModalityType.APPLICATION_MODAL
         );
+        dialogoProgresso.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
+
         JProgressBar barra = new JProgressBar();
         barra.setIndeterminate(true);
         barra.setStringPainted(true);
@@ -120,32 +139,50 @@ public class Atualizador {
         dialogoProgresso.setSize(340, 120);
         dialogoProgresso.setLocationRelativeTo(janelaPai);
 
-        new SwingWorker<File, Void>() {
+        SwingWorker<File, Void> worker = new SwingWorker<File, Void>() {
             @Override
             protected File doInBackground() throws Exception {
-                HttpClient client = HttpClient.newBuilder()
-                        .followRedirects(HttpClient.Redirect.ALWAYS)
-                        .build();
-
                 HttpRequest request = HttpRequest.newBuilder()
                         .uri(URI.create(urlDownload))
+                        .timeout(Duration.ofMinutes(2))
                         .GET()
                         .build();
 
                 Path destino = Path.of(System.getProperty("java.io.tmpdir"), "Setup_Loja3D_v" + novaVersao + ".exe");
-                HttpResponse<InputStream> response = client.send(request, HttpResponse.BodyHandlers.ofInputStream());
+                Path destinoTemp = Path.of(System.getProperty("java.io.tmpdir"), "Setup_Loja3D_v" + novaVersao + ".exe.part");
+
+                HttpResponse<InputStream> response = HTTP_CLIENT.send(request, HttpResponse.BodyHandlers.ofInputStream());
 
                 try (InputStream in = response.body()) {
-                    Files.copy(in, destino, StandardCopyOption.REPLACE_EXISTING);
+                    if (response.statusCode() != 200) {
+                        throw new IOException("Servidor retornou status HTTP " + response.statusCode() + " ao baixar o instalador.");
+                    }
+                    Files.copy(in, destinoTemp, StandardCopyOption.REPLACE_EXISTING);
+                } catch (Exception ex) {
+                    Files.deleteIfExists(destinoTemp);
+                    throw ex;
                 }
+
+                if (isCancelled()) {
+                    Files.deleteIfExists(destinoTemp);
+                    return null;
+                }
+
+                Files.move(destinoTemp, destino, StandardCopyOption.REPLACE_EXISTING);
                 return destino.toFile();
             }
 
             @Override
             protected void done() {
                 dialogoProgresso.dispose();
+                if (isCancelled()) {
+                    return;
+                }
                 try {
                     File instalador = get();
+                    if (instalador == null || !instalador.exists()) {
+                        return;
+                    }
                     // Executa o novo instalador e fecha o app atual para liberar os arquivos
                     new ProcessBuilder(
                             instalador.getAbsolutePath(),
@@ -165,8 +202,17 @@ public class Atualizador {
                     );
                 }
             }
-        }.execute();
+        };
 
+        dialogoProgresso.addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosing(WindowEvent e) {
+                worker.cancel(true);
+                dialogoProgresso.dispose();
+            }
+        });
+
+        worker.execute();
         dialogoProgresso.setVisible(true);
     }
 
@@ -175,16 +221,40 @@ public class Atualizador {
         return matcher.find() ? matcher.group(1) : null;
     }
 
+    private static String extrairVersaoNumerica(String tagVersao) {
+        if (tagVersao == null) {
+            return "";
+        }
+        Matcher matcher = Pattern.compile("(\\d+(?:\\.\\d+)*)").matcher(tagVersao.trim());
+        return matcher.find() ? matcher.group(1) : "";
+    }
+
     private static boolean ehVersaoMaisNova(String remota, String local) {
-        String[] r = remota.split("\\.");
-        String[] l = local.split("\\.");
+        String remotaLimpa = extrairVersaoNumerica(remota);
+        String localLimpa = extrairVersaoNumerica(local);
+        if (remotaLimpa.isEmpty() || localLimpa.isEmpty()) {
+            return false;
+        }
+        String[] r = remotaLimpa.split("\\.");
+        String[] l = localLimpa.split("\\.");
         int max = Math.max(r.length, l.length);
         for (int i = 0; i < max; i++) {
-            int numR = i < r.length ? Integer.parseInt(r[i]) : 0;
-            int numL = i < l.length ? Integer.parseInt(l[i]) : 0;
+            int numR = i < r.length ? parseParteVersao(r[i]) : 0;
+            int numL = i < l.length ? parseParteVersao(l[i]) : 0;
             if (numR > numL) return true;
             if (numR < numL) return false;
         }
         return false;
+    }
+
+    private static int parseParteVersao(String parte) {
+        if (parte == null || parte.isEmpty()) {
+            return 0;
+        }
+        try {
+            return Integer.parseInt(parte);
+        } catch (NumberFormatException e) {
+            return 0;
+        }
     }
 }

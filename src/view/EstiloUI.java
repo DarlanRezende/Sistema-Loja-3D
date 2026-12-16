@@ -5,6 +5,8 @@ import com.formdev.flatlaf.FlatLaf;
 import com.formdev.flatlaf.FlatLightLaf;
 
 import javax.swing.*;
+import javax.swing.border.AbstractBorder;
+import javax.swing.border.Border;
 import javax.swing.border.TitledBorder;
 import java.awt.*;
 import java.awt.geom.Area;
@@ -61,12 +63,32 @@ public class EstiloUI {
         UIManager.put("TextComponent.arc", 12);
     }
 
+    public static Border criarBordaDinamica() {
+        return new AbstractBorder() {
+            @Override
+            public void paintBorder(Component c, Graphics g, int x, int y, int width, int height) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                Color cor = UIManager.getColor("Component.borderColor");
+                g2.setColor(cor != null ? cor : Color.GRAY);
+                g2.drawRoundRect(x, y, width - 1, height - 1, 10, 10);
+                g2.dispose();
+            }
+
+            @Override
+            public Insets getBorderInsets(Component c, Insets insets) {
+                insets.set(2, 2, 2, 2);
+                return insets;
+            }
+        };
+    }
+
     public static JPanel criarCard(String titulo) {
         JPanel card = new JPanel();
         card.putClientProperty("FlatLaf.style", "arc: 14; background: lighten($Panel.background, 4%)");
         card.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createTitledBorder(
-                        BorderFactory.createLineBorder(UIManager.getColor("Component.borderColor"), 1, true),
+                        criarBordaDinamica(),
                         "  " + titulo + "  ",
                         TitledBorder.LEFT,
                         TitledBorder.TOP,
@@ -89,8 +111,8 @@ public class EstiloUI {
                 g2.drawLine(x + 9, y + 9, x + 13, y + 13);
                 g2.dispose();
             }
-            @Override public int getIconWidth() { return 10; }
-            @Override public int getIconHeight() { return 10; }
+            @Override public int getIconWidth() { return 15; }
+            @Override public int getIconHeight() { return 15; }
         };
     }
 

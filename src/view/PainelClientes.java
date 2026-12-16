@@ -6,6 +6,7 @@ import model.Cliente;
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
+import java.util.Objects;
 
 public class PainelClientes extends JPanel {
 
@@ -28,6 +29,7 @@ public class PainelClientes extends JPanel {
         // Barra superior de Consulta
         JPanel barraBusca = new JPanel(new FlowLayout(FlowLayout.LEFT));
         txtFiltroCliente = new JTextField(25);
+        txtFiltroCliente.addActionListener(e -> atualizarTabela(txtFiltroCliente.getText().trim()));
         JButton btnPesquisar = new JButton("Consultar", EstiloUI.criarIconeLupa());
         JButton btnLimparBusca = new JButton("Mostrar Todos");
 
@@ -74,22 +76,27 @@ public class PainelClientes extends JPanel {
     }
 
     public void atualizarTabela(String filtro) {
-        modeloTabelaClientes.setRowCount(0);
-        for (Cliente c : clienteDao.listar(filtro)) {
-            modeloTabelaClientes.addRow(new Object[]{c.getId(), c.getNome(), c.getTelefone()});
+        try {
+            modeloTabelaClientes.setRowCount(0);
+            for (Cliente c : clienteDao.listar(filtro)) {
+                modeloTabelaClientes.addRow(new Object[]{c.getId(), c.getNome(), c.getTelefone()});
+            }
+        } catch (RuntimeException ex) {
+            JOptionPane.showMessageDialog(this, "Erro ao carregar clientes: " + ex.getMessage(), "Erro", JOptionPane.ERROR_MESSAGE);
         }
     }
 
     private void editarClienteSelecionado() {
-        int linha = tabelaClientes.getSelectedRow();
-        if (linha == -1) {
+        int linhaVisual = tabelaClientes.getSelectedRow();
+        if (linhaVisual == -1) {
             JOptionPane.showMessageDialog(this, "Selecione um cliente na tabela para editar!");
             return;
         }
+        int linha = tabelaClientes.convertRowIndexToModel(linhaVisual);
 
         int id = (int) modeloTabelaClientes.getValueAt(linha, 0);
-        String nomeAtual = modeloTabelaClientes.getValueAt(linha, 1).toString();
-        String telAtual = modeloTabelaClientes.getValueAt(linha, 2).toString();
+        String nomeAtual = Objects.toString(modeloTabelaClientes.getValueAt(linha, 1), "");
+        String telAtual = Objects.toString(modeloTabelaClientes.getValueAt(linha, 2), "");
 
         JTextField campoNome = new JTextField(nomeAtual);
         JTextField campoTelefone = new JTextField(telAtual);
@@ -100,32 +107,39 @@ public class PainelClientes extends JPanel {
 
         int opcao = JOptionPane.showConfirmDialog(this, formulario, "Editar Cliente", JOptionPane.OK_CANCEL_OPTION);
         if (opcao == JOptionPane.OK_OPTION) {
-            if (campoNome.getText().trim().isEmpty() || campoTelefone.getText().trim().isEmpty()) {
+            String novoNome = campoNome.getText().trim();
+            String novoTelefone = campoTelefone.getText().trim();
+            if (novoNome.isEmpty() || novoTelefone.isEmpty()) {
                 JOptionPane.showMessageDialog(this, "Nome e telefone não podem ficar vazios!");
                 return;
             }
             Cliente c = new Cliente();
             c.setId(id);
-            c.setNome(campoNome.getText());
-            c.setTelefone(campoTelefone.getText());
+            c.setNome(novoNome);
+            c.setTelefone(novoTelefone);
 
-            clienteDao.atualizar(c);
-            atualizarTabela(txtFiltroCliente.getText().trim());
-            if (aoAtualizarCliente != null) {
-                aoAtualizarCliente.run();
+            try {
+                clienteDao.atualizar(c);
+                atualizarTabela(txtFiltroCliente.getText().trim());
+                if (aoAtualizarCliente != null) {
+                    aoAtualizarCliente.run();
+                }
+                JOptionPane.showMessageDialog(this, "Cliente atualizado com sucesso!");
+            } catch (RuntimeException ex) {
+                JOptionPane.showMessageDialog(this, "Erro ao atualizar cliente: " + ex.getMessage(), "Erro", JOptionPane.ERROR_MESSAGE);
             }
-            JOptionPane.showMessageDialog(this, "Cliente atualizado com sucesso!");
         }
     }
 
     private void excluirClienteSelecionado() {
-        int linha = tabelaClientes.getSelectedRow();
-        if (linha == -1) {
+        int linhaVisual = tabelaClientes.getSelectedRow();
+        if (linhaVisual == -1) {
             JOptionPane.showMessageDialog(this, "Selecione um cliente na tabela para excluir!");
             return;
         }
+        int linha = tabelaClientes.convertRowIndexToModel(linhaVisual);
 
-        String nomeCliente = modeloTabelaClientes.getValueAt(linha, 1).toString();
+        String nomeCliente = Objects.toString(modeloTabelaClientes.getValueAt(linha, 1), "");
         int resposta = JOptionPane.showConfirmDialog(
                 this,
                 "Tem certeza que deseja excluir o cliente \"" + nomeCliente + "\"?\n(Isso também apagará os pedidos vinculados a ele no banco).",
@@ -135,10 +149,14 @@ public class PainelClientes extends JPanel {
 
         if (resposta == JOptionPane.YES_OPTION) {
             int id = (int) modeloTabelaClientes.getValueAt(linha, 0);
-            clienteDao.excluir(id);
-            atualizarTabela(txtFiltroCliente.getText().trim());
-            if (aoAtualizarCliente != null) {
-                aoAtualizarCliente.run();
+            try {
+                clienteDao.excluir(id);
+                atualizarTabela(txtFiltroCliente.getText().trim());
+                if (aoAtualizarCliente != null) {
+                    aoAtualizarCliente.run();
+                }
+            } catch (RuntimeException ex) {
+                JOptionPane.showMessageDialog(this, "Erro ao excluir cliente: " + ex.getMessage(), "Erro", JOptionPane.ERROR_MESSAGE);
             }
         }
     }

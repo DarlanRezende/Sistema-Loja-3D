@@ -11,5 +11,6 @@
     <orderEntry type="library" name="flatlaf-3.5.4-javadoc" level="project" />
     <orderEntry type="library" name="flatlaf-3.5.4" level="project" />
     <orderEntry type="library" name="sqlite-jdbc-3.55.0.0" level="project" />
+    <orderEntry type="library" name="lib" level="project" />
   </component>
 </module>

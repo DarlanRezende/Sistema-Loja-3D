@@ -15,6 +15,7 @@ public class Pedido {
     private String tagFinanceira;
 
     public Pedido() {
+        this.valorTotal = BigDecimal.ZERO;
         this.statusProducao = "Confirmado";
         this.tagFinanceira = "Aguardando Pagamento";
     }

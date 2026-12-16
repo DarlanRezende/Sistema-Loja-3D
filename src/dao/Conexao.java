@@ -10,23 +10,45 @@ public class Conexao {
 
     private static final String PASTA_DADOS = System.getProperty("user.home") + File.separator + ".sistemaloja3d";
     private static final String URL_SQLITE = "jdbc:sqlite:" + PASTA_DADOS + File.separator + "loja3d.db";
+    private static volatile boolean tabelasInicializadas = false;
 
     public static Connection conectar() throws SQLException {
         // Garante que a pasta de dados exista no computador do usuário
         File diretorio = new File(PASTA_DADOS);
-        if (!diretorio.exists()) {
-            diretorio.mkdirs();
+        if (!diretorio.exists() && !diretorio.mkdirs() && !diretorio.isDirectory()) {
+            throw new SQLException("Não foi possível criar o diretório de dados: " + PASTA_DADOS);
         }
 
         Connection conn = DriverManager.getConnection(URL_SQLITE);
+        try {
+            // Ativa o suporte a chaves estrangeiras (CASCADE) e tempo de espera em caso de lock no SQLite
+            try (Statement stmt = conn.createStatement()) {
+                stmt.execute("PRAGMA foreign_keys = ON;");
+                stmt.execute("PRAGMA busy_timeout = 5000;");
+            }
 
-        // Ativa o suporte a chaves estrangeiras (CASCADE) no SQLite
-        try (Statement stmt = conn.createStatement()) {
-            stmt.execute("PRAGMA foreign_keys = ON;");
+            inicializarTabelasSeNecessario(conn);
+            return conn;
+        } catch (SQLException | RuntimeException e) {
+            try {
+                conn.close();
+            } catch (SQLException closeEx) {
+                e.addSuppressed(closeEx);
+            }
+            throw e;
         }
+    }
 
-        inicializarTabelas(conn);
-        return conn;
+    private static void inicializarTabelasSeNecessario(Connection conn) throws SQLException {
+        if (tabelasInicializadas) {
+            return;
+        }
+        synchronized (Conexao.class) {
+            if (!tabelasInicializadas) {
+                inicializarTabelas(conn);
+                tabelasInicializadas = true;
+            }
+        }
     }
 
     private static void inicializarTabelas(Connection conn) throws SQLException {

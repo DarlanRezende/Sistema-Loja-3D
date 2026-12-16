@@ -14,9 +14,8 @@ public class CalculadoraPreco {
             double tarifaEnergiaKwh,
             double margemLucroPercentual) {
 
-        double custoFilamento = (pesoGramas / 1000.0) * precoKgFilamento;
-        double custoEnergia = tempoHoras * CONSUMO_IMPRESSORA_KW * tarifaEnergiaKwh;
-        double custoTotal = custoFilamento + custoEnergia;
+        double custoTotal = calcularCustoTotalBruto(pesoGramas, tempoHoras, precoKgFilamento, tarifaEnergiaKwh);
+        validarNaoNegativo(margemLucroPercentual, "Margem de lucro (%)");
         double precoFinal = custoTotal * (1 + (margemLucroPercentual / 100.0));
 
         return BigDecimal.valueOf(precoFinal).setScale(2, RoundingMode.HALF_UP);
@@ -28,10 +27,35 @@ public class CalculadoraPreco {
             double precoKgFilamento,
             double tarifaEnergiaKwh) {
 
+        double custoTotal = calcularCustoTotalBruto(pesoGramas, tempoHoras, precoKgFilamento, tarifaEnergiaKwh);
+        return BigDecimal.valueOf(custoTotal).setScale(2, RoundingMode.HALF_UP);
+    }
+
+    private static double calcularCustoTotalBruto(
+            double pesoGramas,
+            double tempoHoras,
+            double precoKgFilamento,
+            double tarifaEnergiaKwh) {
+
+        validarPositivo(pesoGramas, "Peso (g)");
+        validarPositivo(tempoHoras, "Tempo (horas)");
+        validarNaoNegativo(precoKgFilamento, "Preço Kg do filamento");
+        validarNaoNegativo(tarifaEnergiaKwh, "Tarifa de energia");
+
         double custoFilamento = (pesoGramas / 1000.0) * precoKgFilamento;
         double custoEnergia = tempoHoras * CONSUMO_IMPRESSORA_KW * tarifaEnergiaKwh;
-        double custoTotal = custoFilamento + custoEnergia;
+        return custoFilamento + custoEnergia;
+    }
 
-        return BigDecimal.valueOf(custoTotal).setScale(2, RoundingMode.HALF_UP);
+    private static void validarPositivo(double valor, String campo) {
+        if (Double.isNaN(valor) || Double.isInfinite(valor) || valor <= 0) {
+            throw new IllegalArgumentException(campo + " deve ser um número maior que zero.");
+        }
+    }
+
+    private static void validarNaoNegativo(double valor, String campo) {
+        if (Double.isNaN(valor) || Double.isInfinite(valor) || valor < 0) {
+            throw new IllegalArgumentException(campo + " não pode ser negativo ou inválido.");
+        }
     }
 }

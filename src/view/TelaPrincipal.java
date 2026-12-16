@@ -47,9 +47,18 @@ public class TelaPrincipal extends JFrame {
     public static void main(String[] args) {
         EstiloUI.aplicarTemaSalvo();
         SwingUtilities.invokeLater(() -> {
-            TelaPrincipal tela = new TelaPrincipal();
-            tela.setVisible(true);
-            util.Atualizador.verificarEmSegundoPlano(tela);
+            try {
+                TelaPrincipal tela = new TelaPrincipal();
+                tela.setVisible(true);
+                util.Atualizador.verificarEmSegundoPlano(tela);
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(
+                        null,
+                        "Erro ao iniciar o sistema: " + ex.getMessage(),
+                        "Erro de Inicialização",
+                        JOptionPane.ERROR_MESSAGE
+                );
+            }
         });
     }
 

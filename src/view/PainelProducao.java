@@ -11,9 +11,11 @@ import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableCellRenderer;
 import javax.swing.table.TableRowSorter;
 import java.awt.*;
+import java.math.BigDecimal;
 import java.text.MessageFormat;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.regex.Pattern;
 
 public class PainelProducao extends JPanel {
@@ -92,6 +94,16 @@ public class PainelProducao extends JPanel {
             public boolean isCellEditable(int row, int column) {
                 return column == 6 || column == 7;
             }
+
+            @Override
+            public Class<?> getColumnClass(int columnIndex) {
+                return switch (columnIndex) {
+                    case 0 -> Integer.class;
+                    case 4 -> Double.class;
+                    case 5 -> BigDecimal.class;
+                    default -> String.class;
+                };
+            }
         };
 
         tabelaPedidos = new JTable(modeloTabela);
@@ -153,19 +165,27 @@ public class PainelProducao extends JPanel {
         tabelaPedidos.getColumnModel().getColumn(6).setCellRenderer(renderizadorSeta);
         tabelaPedidos.getColumnModel().getColumn(7).setCellRenderer(renderizadorSeta);
 
-        // Salva automaticamente no MySQL ao trocar a opção
+        // Salva automaticamente no SQLite ao trocar a opção
         modeloTabela.addTableModelListener(e -> {
             if (e.getType() == TableModelEvent.UPDATE) {
                 int linhaModelo = e.getFirstRow();
                 int coluna = e.getColumn();
                 if (linhaModelo >= 0 && (coluna == 6 || coluna == 7)) {
                     int idPedido = (int) modeloTabela.getValueAt(linhaModelo, 0);
-                    String novoValor = modeloTabela.getValueAt(linhaModelo, coluna).toString();
+                    String novoValor = Objects.toString(modeloTabela.getValueAt(linhaModelo, coluna), "").trim();
+                    if (novoValor.isEmpty()) {
+                        return;
+                    }
 
-                    if (coluna == 6) {
-                        dao.atualizarStatus(idPedido, novoValor);
-                    } else {
-                        dao.atualizarTagFinanceira(idPedido, novoValor);
+                    try {
+                        if (coluna == 6) {
+                            dao.atualizarStatus(idPedido, novoValor);
+                        } else {
+                            dao.atualizarTagFinanceira(idPedido, novoValor);
+                        }
+                    } catch (RuntimeException ex) {
+                        JOptionPane.showMessageDialog(this, "Erro ao atualizar pedido: " + ex.getMessage(), "Erro", JOptionPane.ERROR_MESSAGE);
+                        SwingUtilities.invokeLater(this::atualizarTabela);
                     }
                 }
             }
@@ -202,7 +222,7 @@ public class PainelProducao extends JPanel {
         }
 
         // 2. Filtro exato na coluna Status (6)
-        String statusSelecionado = cbFiltroStatus.getSelectedItem().toString();
+        String statusSelecionado = Objects.toString(cbFiltroStatus.getSelectedItem(), "Todos");
         if (!statusSelecionado.equals("Todos")) {
             filtros.add(RowFilter.regexFilter("^" + Pattern.quote(statusSelecionado) + "$", 6));
         }
@@ -215,12 +235,19 @@ public class PainelProducao extends JPanel {
     }
 
     public void atualizarTabela() {
-        modeloTabela.setRowCount(0);
-        for (Pedido p : dao.listarTodos()) {
-            modeloTabela.addRow(new Object[]{
-                    p.getId(), p.getNomeCliente(), p.getNomePeca(), p.getTipoFilamento(),
-                    p.getPesoGramas(), p.getValorTotal(), p.getStatusProducao(), p.getTagFinanceira()
-            });
+        if (tabelaPedidos != null && tabelaPedidos.isEditing()) {
+            tabelaPedidos.getCellEditor().stopCellEditing();
+        }
+        try {
+            modeloTabela.setRowCount(0);
+            for (Pedido p : dao.listarTodos()) {
+                modeloTabela.addRow(new Object[]{
+                        p.getId(), p.getNomeCliente(), p.getNomePeca(), p.getTipoFilamento(),
+                        p.getPesoGramas(), p.getValorTotal(), p.getStatusProducao(), p.getTagFinanceira()
+                });
+            }
+        } catch (RuntimeException ex) {
+            JOptionPane.showMessageDialog(this, "Erro ao carregar pedidos: " + ex.getMessage(), "Erro", JOptionPane.ERROR_MESSAGE);
         }
     }
 
@@ -242,12 +269,19 @@ public class PainelProducao extends JPanel {
             // Converte o índice visual (filtrado) para o índice real do modelo
             int linhaModelo = tabelaPedidos.convertRowIndexToModel(linhaVisual);
             int idPedido = (int) modeloTabela.getValueAt(linhaModelo, 0);
-            dao.excluir(idPedido);
-            atualizarTabela();
+            try {
+                dao.excluir(idPedido);
+                atualizarTabela();
+            } catch (RuntimeException ex) {
+                JOptionPane.showMessageDialog(this, "Erro ao excluir pedido: " + ex.getMessage(), "Erro", JOptionPane.ERROR_MESSAGE);
+            }
         }
     }
 
     private void imprimirTabela() {
+        if (tabelaPedidos.isEditing()) {
+            tabelaPedidos.getCellEditor().stopCellEditing();
+        }
         try {
             MessageFormat cabecalho = new MessageFormat("Relatório de Pedidos");
             MessageFormat rodape = new MessageFormat("Página {0}");
@@ -262,6 +296,10 @@ public class PainelProducao extends JPanel {
     }
 
     private Color obterCorStatus(String status) {
+        if (status == null) {
+            Color padrao = UIManager.getColor("Table.foreground");
+            return padrao != null ? padrao : Color.BLACK;
+        }
         boolean escuro = EstiloUI.isTemaEscuro();
         return switch (status) {
             case "Finalizado", "Entregue", "Pago Antecipado", "Pago na Entrega" ->
@@ -272,7 +310,10 @@ public class PainelProducao extends JPanel {
                     escuro ? new Color(248, 113, 113) : new Color(220, 38, 38); // Vermelho
             case "Confirmado" ->
                     escuro ? new Color(56, 189, 248) : new Color(2, 132, 199); // Azul
-            default -> UIManager.getColor("Table.foreground");
+            default -> {
+                Color padrao = UIManager.getColor("Table.foreground");
+                yield padrao != null ? padrao : Color.BLACK;
+            }
         };
     }
 }
