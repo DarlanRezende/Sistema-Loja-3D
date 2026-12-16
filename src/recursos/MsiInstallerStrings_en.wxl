@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<WixLocalization Culture="en-us" xmlns="http://schemas.microsoft.com/wix/2006/localization" Codepage="65001">
+  <!-- Textos específicos do jpackage -->
+  <String Id="MainFeatureTitle">Recurso Principal</String>
+  <String Id="DowngradeErrorMessage">Uma versão mais recente do [ProductName] já está instalada. A instalação de versões anteriores está desativada. O instalador será encerrado.</String>
+  <String Id="DisallowUpgradeErrorMessage">Uma versão anterior do [ProductName] já está instalada. A atualização está desativada. O instalador será encerrado.</String>
+
+  <String Id="ShortcutPromptDlg_Title">Instalação do [ProductName]</String>
+  <String Id="ShortcutPromptDlgTitle">{\WixUI_Font_Title}Atalhos</String>
+  <String Id="ShortcutPromptDlgBannerBitmap">WixUI_Bmp_Banner</String>
+  <String Id="ShortcutPromptDlgDescription">Selecione os atalhos que deseja criar.</String>
+  <String Id="ShortcutPromptDlgDesktopShortcutControlLabel">Criar atalho(s) na Área de Trabalho</String>
+  <String Id="ShortcutPromptDlgStartMenuShortcutControlLabel">Criar atalho(s) no Menu Iniciar</String>
+
+  <String Id="InstallDirNotEmptyDlg_Title">Instalação do [ProductName]</String>
+  <String Id="InstallDirNotEmptyDlgInstallDirExistMessage">A pasta [INSTALLDIR] já existe. Deseja instalar nesta pasta mesmo assim?</String>
+
+  <String Id="ContextMenuCommandLabel">Abrir com [ProductName]</String>
+  <String Id="OsConditionMessage">[ProductName] [ProductVersion] não é compatível com esta versão do Windows</String>
+
+  <!-- Botões padrão do assistente WiX -->
+  <String Id="WixUIBack">&amp;Voltar</String>
+  <String Id="WixUINext">&amp;Avançar</String>
+  <String Id="WixUICancel">Cancelar</String>
+  <String Id="WixUIFinish">&amp;Concluir</String>
+  <String Id="WixUIRetry">&amp;Tentar novamente</String>
+  <String Id="WixUIIgnore">&amp;Ignorar</String>
+  <String Id="WixUIYes">&amp;Sim</String>
+  <String Id="WixUINo">&amp;Não</String>
+  <String Id="WixUIOK">OK</String>
+  <String Id="WixUIPrint">&amp;Imprimir</String>
+
+  <!-- Tela de Boas-Vindas -->
+  <String Id="WelcomeDlg_Title">Instalação do [ProductName]</String>
+  <String Id="WelcomeDlgTitle">{\WixUI_Font_Bigger}Bem-vindo ao Assistente de Instalação do [ProductName]</String>
+  <String Id="WelcomeDlgDescription">O Assistente instalará o [ProductName] no seu computador. Clique em Avançar para continuar ou em Cancelar para sair.</String>
+
+  <!-- Tela de Escolha da Pasta -->
+  <String Id="InstallDirDlg_Title">Instalação do [ProductName]</String>
+  <String Id="InstallDirDlgTitle">{\WixUI_Font_Title}Pasta de destino</String>
+  <String Id="InstallDirDlgDescription">Clique em Avançar para instalar na pasta padrão ou clique em Alterar para escolher outra.</String>
+  <String Id="InstallDirDlgFolderLabel">Instalar o [ProductName] em:</String>
+  <String Id="InstallDirDlgChange">Alt&amp;erar...</String>
+
+  <!-- Janela de Navegação de Pastas -->
+  <String Id="BrowseDlg_Title">Instalação do [ProductName]</String>
+  <String Id="BrowseDlgTitle">{\WixUI_Font_Title}Alterar pasta de destino</String>
+  <String Id="BrowseDlgDescription">Navegue até a pasta de destino</String>
+  <String Id="BrowseDlgComboLabel">&amp;Procurar em:</String>
+  <String Id="BrowseDlgUpToolTip">Um nível acima</String>
+  <String Id="BrowseDlgNewFolderToolTip">Criar nova pasta</String>
+  <String Id="BrowseDlgPathLabel">&amp;Nome da pasta:</String>
+
+  <!-- Tela de Confirmação antes de Instalar -->
+  <String Id="VerifyReadyDlg_Title">Instalação do [ProductName]</String>
+  <String Id="VerifyReadyDlgInstallTitle">{\WixUI_Font_Title}Pronto para instalar o [ProductName]</String>
+  <String Id="VerifyReadyDlgInstallText">Clique em Instalar para iniciar a instalação. Clique em Voltar para revisar ou alterar suas configurações.</String>
+  <String Id="VerifyReadyDlgInstall">&amp;Instalar</String>
+
+  <!-- Tela de Progresso -->
+  <String Id="ProgressDlg_Title">Instalação do [ProductName]</String>
+  <String Id="ProgressDlgTitleInstalling">{\WixUI_Font_Title}Instalando o [ProductName]</String>
+  <String Id="ProgressDlgTextInstalling">Aguarde enquanto o Assistente instala o [ProductName].</String>
+  <String Id="ProgressDlgStatusLabel">Status:</String>
+
+  <!-- Tela Final -->
+  <String Id="ExitDialog_Title">Instalação do [ProductName]</String>
+  <String Id="ExitDialogTitle">{\WixUI_Font_Bigger}Instalação do [ProductName] concluída</String>
+  <String Id="ExitDialogDescription">Clique no botão Concluir para sair do Assistente de Instalação.</String>
+
+  <!-- Diálogo de Cancelamento e Erros -->
+  <String Id="CancelDlg_Title">Instalação do [ProductName]</String>
+  <String Id="CancelDlgText">Tem certeza de que deseja cancelar a instalação do [ProductName]?</String>
+  <String Id="FatalError_Title">Instalação do [ProductName]</String>
+  <String Id="FatalErrorTitle">{\WixUI_Font_Bigger}A instalação do [ProductName] foi encerrada prematuramente</String>
+  <String Id="FatalErrorDescription1">A instalação do [ProductName] foi interrompida devido a um erro. Seu sistema não foi modificado. Para instalar este programa em outro momento, execute a instalação novamente.</String>
+  <String Id="FatalErrorDescription2">Clique no botão Concluir para sair do Assistente de Instalação.</String>
+</WixLocalization>

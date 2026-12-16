@@ -17,7 +17,21 @@ import java.util.regex.Pattern;
 public class Atualizador {
 
     // Versão
-    public static final String VERSAO_ATUAL = "1.0.0";
+    public static final String VERSAO_ATUAL = carregarVersao();
+
+    private static String carregarVersao() {
+        try (InputStream is = Atualizador.class.getResourceAsStream("/versao.properties")) {
+            if (is != null) {
+                java.util.Properties props = new java.util.Properties();
+                props.load(is);
+                return props.getProperty("versao", "1.0.0").trim();
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return "1.0.0";
+    }
+
 
     // User e repositório
     private static final String GITHUB_API_LATEST =
