@@ -22,3 +22,5 @@ credentials.json
 client_secret*.json
 token.json
 tokens/
+build-img/
+*.exe
