@@ -6,7 +6,7 @@ import java.awt.*;
 public class TelaPrincipal extends JFrame {
 
     public TelaPrincipal() {
-        setTitle("Sistema de Precificação e Encomendas 3D");
+        setTitle("Sistema de Precificação e Encomendas 3D - v" + util.Atualizador.VERSAO_ATUAL);
         setSize(1080, 540);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
@@ -46,11 +46,11 @@ public class TelaPrincipal extends JFrame {
 
     public static void main(String[] args) {
         EstiloUI.aplicarTemaSalvo();
-        SwingUtilities.invokeLater(() -> new TelaPrincipal().setVisible(true));
-
-        setTitle("Sistema de Precificação e Encomendas 3D - v" + util.Atualizador.VERSAO_ATUAL);
-        setVisible(true);
-        util.Atualizador.verificarEmSegundoPlano(this);
-
+        SwingUtilities.invokeLater(() -> {
+            TelaPrincipal tela = new TelaPrincipal();
+            tela.setVisible(true);
+            util.Atualizador.verificarEmSegundoPlano(tela);
+        });
     }
+
 }

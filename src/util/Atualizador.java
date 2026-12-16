@@ -1,9 +1,5 @@
 package util;
 
-public class Atualizador {
-}
-package util;
-
 import javax.swing.*;
         import java.awt.*;
         import java.io.File;
@@ -15,7 +11,7 @@ import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.util.regex.Matcherna;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public class Atualizador {
@@ -25,7 +21,8 @@ public class Atualizador {
 
     // User e repositório
     private static final String GITHUB_API_LATEST =
-            "https://github.com/DarlanRezende/Sistema-Loja-3D.git";
+            "https://api.github.com/repos/DarlanRezende/Sistema-Loja-3D/releases/latest";
+
 
     public static void verificarEmSegundoPlano(Component janelaPai) {
         new SwingWorker<String[], Void>() {
