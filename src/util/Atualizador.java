@@ -147,8 +147,15 @@ public class Atualizador {
                 try {
                     File instalador = get();
                     // Executa o novo instalador e fecha o app atual para liberar os arquivos
-                    new ProcessBuilder(instalador.getAbsolutePath()).start();
+                    new ProcessBuilder(
+                            instalador.getAbsolutePath(),
+                            "/SILENT",
+                            "/SUPPRESSMSGBOXES",
+                            "/NORESTART"
+                    ).start();
+
                     System.exit(0);
+
                 } catch (Exception ex) {
                     JOptionPane.showMessageDialog(
                             janelaPai,

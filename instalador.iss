@@ -49,5 +49,8 @@ Name: "{group}\Sistema Loja 3D"; Filename: "{app}\Sistema Loja 3D.exe"
 Name: "{autodesktop}\Sistema Loja 3D"; Filename: "{app}\Sistema Loja 3D.exe"; Tasks: desktopicon
 
 [Run]
-; Opção de abrir o sistema automaticamente ao clicar em Concluir
+; Na instalação normal (com janelas), mostra a opção de abrir ao concluir
 Filename: "{app}\Sistema Loja 3D.exe"; Description: "{cm:LaunchProgram,Sistema Loja 3D}"; Flags: nowait postinstall skipifsilent
+
+; Na atualização silenciosa (/SILENT ou /VERYSILENT), abre o sistema automaticamente
+Filename: "{app}\Sistema Loja 3D.exe"; Flags: nowait skipifnotsilent

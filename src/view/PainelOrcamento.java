@@ -145,7 +145,7 @@ public class PainelOrcamento extends JPanel {
         painelValores.setOpaque(false);
 
         JLabel lblTituloPreco = new JLabel("PREÇO FINAL:");
-        lblTituloPreco.setFont(new Font("Segoe UI", Font.BOLD, 18));
+        lblTituloPreco.setFont(new Font("Segoe UI", Font.BOLD, 20));
 
         lblValorFinal = new JLabel("R$ 0.00");
         lblValorFinal.setFont(new Font("Segoe UI", Font.BOLD, 22));
