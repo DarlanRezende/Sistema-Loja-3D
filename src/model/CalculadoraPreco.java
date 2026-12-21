@@ -12,9 +12,11 @@ public class CalculadoraPreco {
             double tempoHoras,
             double precoKgFilamento,
             double tarifaEnergiaKwh,
+            double custoHoraMaquina,
             double margemLucroPercentual) {
 
-        double custoTotal = calcularCustoTotalBruto(pesoGramas, tempoHoras, precoKgFilamento, tarifaEnergiaKwh);
+        double custoTotal = calcularCustoTotalBruto(
+                pesoGramas, tempoHoras, precoKgFilamento, tarifaEnergiaKwh, custoHoraMaquina);
         validarNaoNegativo(margemLucroPercentual, "Margem de lucro (%)");
         double precoFinal = custoTotal * (1 + (margemLucroPercentual / 100.0));
 
@@ -25,9 +27,11 @@ public class CalculadoraPreco {
             double pesoGramas,
             double tempoHoras,
             double precoKgFilamento,
-            double tarifaEnergiaKwh) {
+            double tarifaEnergiaKwh,
+            double custoHoraMaquina) {
 
-        double custoTotal = calcularCustoTotalBruto(pesoGramas, tempoHoras, precoKgFilamento, tarifaEnergiaKwh);
+        double custoTotal = calcularCustoTotalBruto(
+                pesoGramas, tempoHoras, precoKgFilamento, tarifaEnergiaKwh, custoHoraMaquina);
         return BigDecimal.valueOf(custoTotal).setScale(2, RoundingMode.HALF_UP);
     }
 
@@ -35,16 +39,19 @@ public class CalculadoraPreco {
             double pesoGramas,
             double tempoHoras,
             double precoKgFilamento,
-            double tarifaEnergiaKwh) {
+            double tarifaEnergiaKwh,
+            double custoHoraMaquina) {
 
         validarPositivo(pesoGramas, "Peso (g)");
         validarPositivo(tempoHoras, "Tempo (horas)");
         validarNaoNegativo(precoKgFilamento, "Preço Kg do filamento");
         validarNaoNegativo(tarifaEnergiaKwh, "Tarifa de energia");
+        validarNaoNegativo(custoHoraMaquina, "Custo/hora da máquina");
 
         double custoFilamento = (pesoGramas / 1000.0) * precoKgFilamento;
         double custoEnergia = tempoHoras * CONSUMO_IMPRESSORA_KW * tarifaEnergiaKwh;
-        return custoFilamento + custoEnergia;
+        double custoMaquina = tempoHoras * custoHoraMaquina;
+        return custoFilamento + custoEnergia + custoMaquina;
     }
 
     private static void validarPositivo(double valor, String campo) {

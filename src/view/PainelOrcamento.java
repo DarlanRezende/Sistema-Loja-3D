@@ -14,7 +14,8 @@ import java.util.Objects;
 public class PainelOrcamento extends JPanel {
 
     private JTextField txtCliente, txtTelefone, txtPeca, txtPeso, txtTempo;
-    private JTextField txtPrecoKg, txtTarifaLuz, txtLucro;
+    private JComboBox<String> cmbUnidadeTempo;
+    private JTextField txtPrecoKg, txtTarifaLuz, txtCustoHoraMaquina, txtLucro;
     private JComboBox<String> cbFilamento;
     private JLabel lblValorFinal, lblCustoProducao;
 
@@ -46,6 +47,7 @@ public class PainelOrcamento extends JPanel {
         // Campos ocultos das Opções Avançadas
         txtPrecoKg = new JTextField("110.00");
         txtTarifaLuz = new JTextField("0.84");
+        txtCustoHoraMaquina = new JTextField("2.00");
         txtLucro = new JTextField("200");
 
         JPanel colunaCards = new JPanel(new GridLayout(2, 1, 0, 12));
@@ -79,7 +81,6 @@ public class PainelOrcamento extends JPanel {
         gbc.gridx = 1; gbc.gridy = 1; gbc.weightx = 0.75;
         cardCliente.add(txtTelefone, gbc);
 
-
         // CARD 2: Parâmetros de Impressão
         JPanel cardImpressao = EstiloUI.criarCard("Parâmetros de Impressão");
         cardImpressao.setLayout(new GridBagLayout());
@@ -87,7 +88,7 @@ public class PainelOrcamento extends JPanel {
         gbc2.insets = new Insets(6, 6, 6, 6);
         gbc2.fill = GridBagConstraints.HORIZONTAL;
 
-        // Linha 0: Nome da Peça 3D (movido para cá)
+        // Linha 0: Nome da Peça 3D
         gbc2.gridx = 0; gbc2.gridy = 0; gbc2.weightx = 0.25;
         JLabel lblPec = new JLabel("Nome da Peça 3D:"); lblPec.setFont(fonteLabel);
         cardImpressao.add(lblPec, gbc2);
@@ -123,11 +124,27 @@ public class PainelOrcamento extends JPanel {
 
         JPanel subTempo = new JPanel(new BorderLayout(8, 0));
         subTempo.setOpaque(false);
-        JLabel lblTempo = new JLabel("Tempo (horas):", SwingConstants.RIGHT);
+        JLabel lblTempo = new JLabel("Tempo:", SwingConstants.RIGHT);
         lblTempo.setFont(fonteLabel);
         subTempo.add(lblTempo, BorderLayout.CENTER);
         linhaMetricas.add(subTempo);
-        linhaMetricas.add(txtTempo);
+
+        // Campo de tempo + seletor (Horas / Minutos)
+        cmbUnidadeTempo = new JComboBox<>(new String[]{"Horas", "Minutos"});
+        cmbUnidadeTempo.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        cmbUnidadeTempo.setPreferredSize(new Dimension(92, txtTempo.getPreferredSize().height));
+        cmbUnidadeTempo.addActionListener(e -> {
+            if (!txtPeso.getText().trim().isEmpty() && !txtTempo.getText().trim().isEmpty()) {
+                calcular();
+            }
+        });
+
+        JPanel painelTempo = new JPanel(new BorderLayout(6, 0));
+        painelTempo.setOpaque(false);
+        painelTempo.add(txtTempo, BorderLayout.CENTER);
+        painelTempo.add(cmbUnidadeTempo, BorderLayout.EAST);
+
+        linhaMetricas.add(painelTempo);
 
         gbc2.gridx = 1; gbc2.gridy = 2; gbc2.weightx = 0.75;
         cardImpressao.add(linhaMetricas, gbc2);
@@ -190,11 +207,13 @@ public class PainelOrcamento extends JPanel {
     private void abrirOpcoesAvancadas() {
         String precoKgAnterior = txtPrecoKg.getText();
         String tarifaAnterior = txtTarifaLuz.getText();
+        String custoHoraAnterior = txtCustoHoraMaquina.getText();
         String lucroAnterior = txtLucro.getText();
 
         Object[] camposAvancados = {
                 "Preço Kg do Filamento (R$):", txtPrecoKg,
                 "Tarifa de Energia (R$/kWh):", txtTarifaLuz,
+                "Custo/Hora da Máquina (R$):", txtCustoHoraMaquina,
                 "Margem de Lucro (%):", txtLucro
         };
 
@@ -210,13 +229,15 @@ public class PainelOrcamento extends JPanel {
             try {
                 double precoKg = parseDoubleCampo(txtPrecoKg, "Preço Kg do Filamento");
                 double tarifa = parseDoubleCampo(txtTarifaLuz, "Tarifa de Energia");
+                double custoHora = parseDoubleCampo(txtCustoHoraMaquina, "Custo/Hora da Máquina");
                 double lucro = parseDoubleCampo(txtLucro, "Margem de Lucro");
-                if (precoKg < 0 || tarifa < 0 || lucro < 0) {
+                if (precoKg < 0 || tarifa < 0 || custoHora < 0 || lucro < 0) {
                     throw new IllegalArgumentException("Os valores das opções avançadas não podem ser negativos.");
                 }
             } catch (IllegalArgumentException ex) {
                 txtPrecoKg.setText(precoKgAnterior);
                 txtTarifaLuz.setText(tarifaAnterior);
+                txtCustoHoraMaquina.setText(custoHoraAnterior);
                 txtLucro.setText(lucroAnterior);
                 JOptionPane.showMessageDialog(this, ex.getMessage(), "Valores Inválidos", JOptionPane.WARNING_MESSAGE);
                 return;
@@ -228,6 +249,7 @@ public class PainelOrcamento extends JPanel {
         } else {
             txtPrecoKg.setText(precoKgAnterior);
             txtTarifaLuz.setText(tarifaAnterior);
+            txtCustoHoraMaquina.setText(custoHoraAnterior);
             txtLucro.setText(lucroAnterior);
         }
     }
@@ -248,18 +270,28 @@ public class PainelOrcamento extends JPanel {
         }
     }
 
+    private double parseTempoEmHoras() {
+        boolean emMinutos = "Minutos".equals(cmbUnidadeTempo.getSelectedItem());
+        String rotulo = emMinutos ? "Tempo (minutos)" : "Tempo (horas)";
+        double valor = parseDoubleCampo(txtTempo, rotulo);
+        return emMinutos ? valor / 60.0 : valor;
+    }
+
     private boolean calcular() {
         try {
             double peso = parseDoubleCampo(txtPeso, "Peso da Peça (g)");
-            double tempo = parseDoubleCampo(txtTempo, "Tempo (horas)");
+            double tempoHoras = parseTempoEmHoras();
             double precoKg = parseDoubleCampo(txtPrecoKg, "Preço Kg do Filamento");
             double tarifa = parseDoubleCampo(txtTarifaLuz, "Tarifa de Energia");
+            double custoHora = parseDoubleCampo(txtCustoHoraMaquina, "Custo/Hora da Máquina");
             double lucro = parseDoubleCampo(txtLucro, "Margem de Lucro");
 
-            valorCalculadoAtual = CalculadoraPreco.calcularPrecoFinal(peso, tempo, precoKg, tarifa, lucro);
+            valorCalculadoAtual = CalculadoraPreco.calcularPrecoFinal(
+                    peso, tempoHoras, precoKg, tarifa, custoHora, lucro);
             lblValorFinal.setText("R$ " + valorCalculadoAtual);
 
-            BigDecimal custoProducao = CalculadoraPreco.calcularCustoProducao(peso, tempo, precoKg, tarifa);
+            BigDecimal custoProducao = CalculadoraPreco.calcularCustoProducao(
+                    peso, tempoHoras, precoKg, tarifa, custoHora);
             lblCustoProducao.setText("(Custo: R$ " + custoProducao + ")");
             return true;
         } catch (IllegalArgumentException ex) {
@@ -285,7 +317,7 @@ public class PainelOrcamento extends JPanel {
         p.setNomePeca(nomePeca);
         p.setTipoFilamento(Objects.toString(cbFilamento.getSelectedItem(), "PLA"));
         p.setPesoGramas(parseDoubleCampo(txtPeso, "Peso da Peça (g)"));
-        p.setTempoHoras(parseDoubleCampo(txtTempo, "Tempo (horas)"));
+        p.setTempoHoras(parseTempoEmHoras());
         p.setValorTotal(valorCalculadoAtual);
 
         try {

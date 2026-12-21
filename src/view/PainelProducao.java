@@ -199,11 +199,12 @@ public class PainelProducao extends JPanel {
         JPanel barraAcoes = new JPanel(new FlowLayout(FlowLayout.RIGHT));
 
         JButton btnExcluir = new JButton("X Excluir");
-        btnExcluir.setForeground(new Color(239, 68, 68));
+        btnExcluir.setForeground(new Color(255, 82, 82));
         btnExcluir.addActionListener(e -> excluirPedidoSelecionado());
 
         JButton btnImprimir = new JButton("Imprimir");
         btnImprimir.addActionListener(e -> imprimirTabela());
+
 
         barraAcoes.add(btnExcluir);
         barraAcoes.add(Box.createHorizontalStrut(10));

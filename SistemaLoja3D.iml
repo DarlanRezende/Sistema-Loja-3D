@@ -6,11 +6,27 @@
       <sourceFolder url="file://$MODULE_DIR$/src" isTestSource="false" />
     </content>
     <orderEntry type="inheritedJdk" />
+    <orderEntry type="module-library" exported="">
+      <library>
+        <CLASSES>
+          <root url="jar://$MODULE_DIR$/lib/flatlaf-3.8.jar!/" />
+        </CLASSES>
+        <JAVADOC />
+        <SOURCES />
+      </library>
+    </orderEntry>
     <orderEntry type="sourceFolder" forTests="false" />
     <orderEntry type="library" name="mysql-connector-j-26.10.0" level="project" />
-    <orderEntry type="library" name="flatlaf-3.5.4-javadoc" level="project" />
-    <orderEntry type="library" name="flatlaf-3.5.4" level="project" />
+    <orderEntry type="module-library" exported="">
+      <library>
+        <CLASSES>
+          <root url="file://$MODULE_DIR$/.idea/libraries" />
+        </CLASSES>
+        <JAVADOC />
+        <SOURCES />
+        <jarDirectory url="file://$MODULE_DIR$/.idea/libraries" recursive="false" />
+      </library>
+    </orderEntry>
     <orderEntry type="library" name="sqlite-jdbc-3.55.0.0" level="project" />
-    <orderEntry type="library" name="lib" level="project" />
   </component>
 </module>
